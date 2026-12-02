@@ -1,12 +1,20 @@
 # Aula de HPC con Slurm y BLAST+
 
-**Duración orientativa: 35–45 minutos.** Desde la terminal de Codespaces entrarás por SSH al HPC simulado, enviarás trabajos con Slurm y compararás secuencias con BLAST+. Solo necesitas una cuenta de GitHub con acceso a Codespaces y el enlace del docente. La práctica presupone manejo básico de la terminal Linux e introduce Slurm, FASTA y BLAST+.
+**Duración orientativa: 1 hora.**
 
-Un **trabajo** es una tarea que Slurm ejecuta a partir de un script. La **cola** muestra los trabajos que esperan y los que están en ejecución. El **nodo** es la máquina que los ejecuta. Cada Codespace simula un clúster de un solo nodo y tiene su propia cola.
+Desde la terminal de Codespaces entrarás por SSH al HPC simulado, enviarás trabajos con Slurm y compararás secuencias con BLAST+. Solo necesitas una cuenta de GitHub con acceso a Codespaces y el enlace:  
+* [Repositorio del aula HPC del Diploma de Bioinformática](https://github.com/UPOBioinfo/aula-hpc-diploma-bioinfo-upo)
+
+La práctica presupone manejo básico de la terminal Linux y conocimientos de FASTA/BLAST+, e introduce Slurm.
+
+Un **trabajo** es una tarea que Slurm ejecuta a partir de un script. La **cola** muestra los trabajos que esperan y los que están en ejecución. El **nodo** es la máquina que los ejecuta. Cada Codespace por separado simula un clúster de un solo nodo y tiene su propia cola.
+
+> [!IMPORTANT]
+> Recuerda que, antes de nada, debes crear una cuenta de usuario en [GitHub](https://github.com/signup).
 
 ## 0. Entra al HPC simulado por SSH
 
-1. Inicia sesión en GitHub y abre el enlace del docente.
+1. Inicia sesión en GitHub y abre el [enlace](https://github.com/UPOBioinfo/aula-hpc-diploma-bioinfo-upo).
 2. Pulsa **Create codespace**. Si puedes elegir máquina, usa la de **2 núcleos**.
 3. Abre **Terminal → New Terminal** y ejecuta:
 
@@ -16,7 +24,7 @@ Un **trabajo** es una tarea que Slurm ejecuta a partir de un script. La **cola**
 
    `hpc` es tu usuario dentro del HPC simulado. `hpc-local` es el nombre del servidor SSH, que se ejecuta dentro de tu Codespace. La clave de la sesión y la huella del servidor se preparan al arrancar el entorno.
 
-4. Confirma que has entrado como `hpc`, ve a la carpeta de prácticas y comprueba Slurm y BLAST+.
+4. Confirma que has entrado como `hpc`, entrando a la carpeta de prácticas y comprueba que funcionan tanto Slurm como BLAST+.
 
    ```bash
    whoami
@@ -25,7 +33,9 @@ Un **trabajo** es una tarea que Slurm ejecuta a partir de un script. La **cola**
    blastn -version
    ```
 
-   `whoami` debe mostrar `hpc`. En `sinfo` busca la partición `docencia`, el nodo `aula01` y el estado `idle` (disponible). Haz los dos ejercicios siguientes dentro de esta sesión SSH. Conserva la sesión para mantener los identificadores guardados.
+   `whoami` debe mostrar `hpc`. En `sinfo` busca la partición `docencia`, el nodo `aula01` y el estado `idle` (disponible).
+
+   Haz los dos ejercicios siguientes dentro de esta sesión SSH. Conserva la sesión para mantener los identificadores guardados.
 
 ## 1. Envía dos trabajos y observa la cola
 
@@ -33,7 +43,7 @@ Un **trabajo** es una tarea que Slurm ejecuta a partir de un script. La **cola**
 cat 01-cola.sbatch
 ```
 
-En el script, las líneas `#SBATCH` indican a Slurm qué recursos reservar y dónde guardar la salida. Las demás líneas son los comandos del trabajo. La línea `sleep 120` hace que dure unos dos minutos.
+En el script, las líneas `#SBATCH` indican a Slurm qué recursos reservar y dónde guardar la salida. Las demás líneas son los comandos del trabajo. La línea `sleep 120` hace que la tarea artificial dure al menos 2 minutos, y de ese modo nos permita ejecutar un segundo trabajo antes de que finalice el primero.
 
 ```bash
 primero=$(sbatch --parsable 01-cola.sbatch)
@@ -42,7 +52,9 @@ printf 'Identificadores: %s y %s\n' "$primero" "$segundo"
 squeue -u "$USER"
 ```
 
-`sbatch` envía el script. Con `--parsable`, devuelve el identificador que guardamos en `primero` o `segundo`. `squeue` muestra los trabajos activos y pendientes.
+`sbatch` envía el script. Con `--parsable`, devuelve el identificador que guardamos en las variables `primero` o `segundo`. Finalmente, `squeue` muestra los trabajos activos y pendientes de tu usuario (si hubiera más usuarios, `squeue` sin el argumento `-u` devolvería los trabajos de todos los usuarios del clúster.
+
+Ten en cuenta que, si ejecutaras únicamente el comando sbatch sin asignar su salida a una variable, el trabajo se enviaría igualmente, pero su identificador no quedaría almacenado en ninguna variable.
 
 | Estado | Significado | Qué verás aquí |
 |---|---|---|
@@ -69,7 +81,7 @@ cat "cola-${primero}.out"
 
 ## 2. Compara una secuencia con BLAST+
 
-Un **FASTA** es un archivo de texto. Cada secuencia empieza con una cabecera que comienza por `>`, seguida por las letras de la secuencia. Aquí todas las secuencias son sintéticas.
+Recuerda que un **FASTA** es un archivo de texto en el que cada secuencia empieza con una cabecera que comienza por `>`, seguida por las letras de la secuencia.
 
 ```bash
 cat datos/consulta.fasta
@@ -77,7 +89,14 @@ head datos/referencias.fasta
 cat 02-blast.sbatch
 ```
 
-La **consulta** es la secuencia que buscas. La **base de referencia** contiene las secuencias con las que la comparas. Ya está indexada con `makeblastdb`. `blastn` busca regiones de ADN que se parezcan a la consulta.
+> [!IMPORTANT]
+> **Participación en el foro**
+>
+> Revisa el script con extensión `.sbatch`. En él se indica a SLURM qué recursos del clúster vamos a utilizar y qué queremos ejecutar.
+>
+> Comenta en el foro de discusión qué hace cada una de las líneas del script. Por favor, que cada uno/a comente únicamente una línea, siguiendo el orden en el que aparecen. Así, iremos avanzando línea por línea hasta que hayamos revisado el script al completo.
+
+La **consulta** es la secuencia problema. La **base de referencia** contiene las secuencias con las que la comparas (en este caso sólo dos). La base de datos Ya está indexada con `makeblastdb`. De este modo, `blastn` busca regiones de ADN que se parezcan a la consulta.
 
 ```bash
 busqueda=$(sbatch --parsable 02-blast.sbatch)
@@ -93,7 +112,7 @@ cat "blast-${busqueda}.out"
 head "resultados/hits-${busqueda}.tsv"
 ```
 
-Un **TSV** separa sus columnas con tabuladores. Cada fila describe un alineamiento entre una región de la consulta y una región de una referencia.
+Un **TSV** en un fichero en el que se separan sus columnas con tabuladores. Cada fila describe un alineamiento entre una región de la consulta y una región de una referencia.
 
 | Columna | Qué indica |
 |---|---|
@@ -108,9 +127,112 @@ Un **TSV** separa sus columnas con tabuladores. Cada fila describe un alineamien
 
 **Busca en el script** dónde se pide una CPU a Slurm y cómo se indica a BLAST que use ese número de hilos.
 
-## 3. Cierra la sesión y guarda el resultado
 
-Si el prompt empieza por `hpc@`, ejecuta `exit` para cerrar la sesión SSH. En la terminal de Codespaces, ejecuta `whoami` y comprueba que muestra `alumno`.
+### 3 Solicita una sesión interactiva
+
+Comprueba primero que estás dentro del HPC simulado y en la carpeta de prácticas:
+
+```bash
+whoami
+cd ~/practica
+sinfo
+```
+
+Vamos a solicitar recursos al clúster para trabajar de manera interactiva:
+
+```bash
+salloc -J interactivo -p docencia -N 1 -n 1 -t 00:10:00
+```
+
+El comando `salloc` permite reservar recursos del clúster. Sus opciones indican:
+
+| Opción | Significado |
+|---|---|
+| `-J interactivo` | Nombre del trabajo. |
+| `-p docencia` | Partición que vamos a utilizar. |
+| `-N 1` | Número de nodos solicitados. |
+| `-n 1` | Número de tareas solicitadas. |
+| `-t 00:10:00` | Tiempo máximo de la reserva. |
+
+Si los recursos están disponibles, Slurm nos concederá la reserva. En caso contrario, tendremos que esperar.
+
+Una vez concedida, ejecuta:
+
+```bash
+srun --pty bash
+```
+
+Este comando abre una terminal interactiva en el nodo de cálculo utilizando los recursos que acabamos de reservar.
+
+Comprueba los recursos asignados:
+
+```bash
+hostname
+echo "$SLURM_JOB_ID"
+echo "$SLURM_NTASKS"
+squeue -u "$USER"
+```
+
+Comprueba el identificador de tu trabajo, el número de tareas solicitadas y el estado del trabajo en la cola. Deberías encontrar un trabajo llamado `interactivo` en estado `R` (en ejecución).
+
+Ejecuta comandos en la sesión interactiva.
+
+Ahora puedes ejecutar comandos directamente, sin necesidad de preparar un script con extensión `.sbatch`.
+
+Vamos a trabajar con los archivos FASTA que hemos utilizado en el apartado anterior.
+
+```bash
+cd ~/practica
+ls -lh datos/
+cat datos/consulta.fasta
+```
+
+Cuenta el número de secuencias presentes en el archivo de referencias:
+
+```bash
+grep -c "^>" datos/referencias.fasta
+```
+
+Busca ahora las líneas de la secuencia de consulta que contienen el patrón `ATG`:
+
+```bash
+grep "ATG" datos/consulta.fasta
+```
+
+Si queremos conocer el número de veces que aparece este patrón, podemos combinar `grep` y `wc` mediante una tubería:
+
+```bash
+grep -o "ATG" datos/consulta.fasta | wc -l
+```
+
+La opción `-o` de `grep` muestra únicamente cada coincidencia encontrada, mientras que `wc -l` cuenta el número de líneas obtenidas.
+
+**Prueba** a realizar la misma búsqueda utilizando otros patrones, como `TAA`, `TAG` o `TGA`, tanto en el archivo de consulta como en el de referencias.
+
+Mientras realizas estas pruebas, Slurm mantiene reservados los recursos que has solicitado. Puedes comprobarlo en cualquier momento mediante:
+
+```bash
+squeue -u "$USER"
+```
+
+Una vez que hayas terminado de trabajar, ejecuta lo siguiente para finalizar la sesión interactiva:
+
+```bash
+exit
+```
+
+Con ello saldrás de la terminal abierta mediante `srun`.
+
+> [!IMPORTANT]
+> Recuerda que, mientras mantengas abierta una reserva interactiva, estarás ocupando recursos del clúster, incluso aunque no estés ejecutando ningún comando. Por ello, es importante finalizarla cuando ya no la necesites.
+
+En este momento seguirás dentro de la conexión SSH al HPC simulado, pero ya no tendrás recursos de cálculo reservados.
+
+**Reflexiona:** ¿Qué ventajas y desventajas encuentras en trabajar de manera interactiva frente al envío de trabajos mediante `sbatch`?
+
+## 4. Cierra la sesión y guarda el resultado
+
+Si el prompt empieza por `hpc@`, ejecuta `exit` otra vez para cerrar la sesión SSH. En la terminal de Codespaces, ejecuta `whoami` y comprueba que muestra `alumno`.
 
 Desde la carpeta del repositorio en esa terminal, copia el TSV para poder descargarlo desde el explorador del editor. Sustituye `123` por el identificador de tu trabajo.
 
@@ -129,7 +251,8 @@ ssh hpc@hpc-local 'cat ~/practica/resultados/hits-123.tsv' > hits.tsv
 | SSH devuelve `Connection refused` o `Permission denied` | Comprueba que Codespaces terminó de arrancar y que estás usando `ssh hpc@hpc-local`. Si persiste, pasa el mensaje al docente. |
 | Codespaces indica que no tienes cuota o acceso | Avisa al docente antes de contratar un plan o cambiar la facturación. |
 | `sinfo` no conecta o el nodo figura como `down` | Copia el mensaje y pásaselo al docente. |
+| `salloc` se queda esperando con el mensaje `queued and waiting for resources` | Pulsa `Ctrl+C` y ejecuta `squeue` y `sinfo`. Si el nodo aparece como `alloc`, hay otro trabajo ocupándolo. Espera a que termine o cancélalo con `scancel ID`, sustituyendo `ID` por el identificador del trabajo. |
+| `scancel` devuelve `Access/permission denied` | Comprueba con `squeue` a qué usuario pertenece el trabajo. Si pertenece a `alumno` y estás conectado como `hpc`, sal de la conexión SSH con `exit` y cancela el trabajo desde la terminal de Codespaces. Recuerda volver a conectarte mediante `ssh hpc@hpc-local`. |
+| El trabajo aparece en estado `CG` o el nodo en estado `comp` | Slurm está finalizando el trabajo y liberando los recursos. Espera unos segundos y ejecuta nuevamente `sinfo`. Cuando el nodo aparezca como `idle`, podrás solicitar una nueva reserva. |
 
 Guarda los archivos que necesites. En [Tus Codespaces](https://github.com/codespaces), abre el menú de tu entorno y elige **Stop codespace** cuando termines.
-
-[Preparación y prueba para el docente](DOCENTE.md)
